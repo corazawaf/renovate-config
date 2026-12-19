@@ -93,13 +93,6 @@
         "Change",
         "Pending"
       ]
-    },
-    {
-      "description": "corazawaf's own packages are first-party, not external dependencies, so the minimumReleaseAge stabilization delay does not apply.",
-      "matchSourceUrls": [
-        "https://github.com/corazawaf/**"
-      ],
-      "minimumReleaseAge": null
     }
   ]
 }

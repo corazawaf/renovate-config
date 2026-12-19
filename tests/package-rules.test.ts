@@ -312,52 +312,95 @@ describe('Major dependency updates', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 8. First-party packages are exempt from the stabilization delay
+// 8. First-party packages (first-party.json) → immediate, own group, auto-merged
 // ---------------------------------------------------------------------------
-describe('corazawaf first-party minimumReleaseAge exemption', () => {
-  it('clears minimumReleaseAge for corazawaf-owned packages', async () => {
-    const result = await applyRules({
-      depName: 'github.com/corazawaf/coraza/v3',
+describe('corazawaf first-party packages (first-party.json)', () => {
+  // default.json extends first-party after package-rules, so Renovate applies
+  // its rules last; mirror that order here.
+  const firstPartyRules: any[] = JSON.parse(
+    readFileSync(join(__dirname, '..', 'first-party.json'), 'utf8'),
+  ).packageRules;
+
+  function applyAll(dep: Parameters<typeof applyRules>[0]) {
+    return applyPackageRules({
+      packageName: dep.packageName ?? dep.depName,
+      depName: dep.depName,
+      depType: dep.depType,
+      manager: dep.manager,
+      datasource: dep.datasource,
+      updateType: dep.updateType,
+      sourceUrl: dep.sourceUrl,
+      packageRules: [...packageRules, ...firstPartyRules],
+    });
+  }
+
+  it('is extended after package-rules in default.json', () => {
+    const ext: string[] = defaultConfig.extends;
+    expect(ext.indexOf('github>corazawaf/renovate-config:first-party')).toBeGreaterThan(
+      ext.indexOf('github>corazawaf/renovate-config:package-rules'),
+    );
+  });
+
+  const firstParty = [
+    { depName: 'github.com/corazawaf/coraza/v3', manager: 'gomod', datasource: 'go' },
+    { depName: 'github.com/corazawaf/coraza-coreruleset/coraza/v3', manager: 'gomod', datasource: 'go' },
+    { depName: 'corazawaf/coraza', manager: 'regex', datasource: 'github-releases' },
+    { depName: 'corazawaf/some-action', manager: 'github-actions', datasource: 'github-tags' },
+    { depName: 'ghcr.io/corazawaf/coraza-spoa', manager: 'dockerfile', datasource: 'docker' },
+  ];
+
+  for (const dep of firstParty) {
+    for (const updateType of ['minor', 'patch', 'digest'] as const) {
+      it(`updates ${dep.depName} (${updateType}) immediately and auto-merges it`, async () => {
+        const result = await applyAll({ ...dep, updateType });
+
+        expect(result.groupName).toBe('corazawaf packages');
+        expect(result.groupSlug).toBe('corazawaf');
+        expect(result.schedule).toEqual(['at any time']);
+        expect(result.minimumReleaseAge).toBeNull();
+        expect(result.prCreation).toBe('immediate');
+        // renovate-approve only approves PRs that Renovate set to automerge.
+        expect(result.automerge).toBe(true);
+        expect(result.automergeType).toBe('pr');
+      });
+    }
+  }
+
+  it('opens major first-party updates immediately but does not auto-merge them', async () => {
+    const result = await applyAll({
+      depName: 'github.com/corazawaf/coraza-coreruleset/crs/v4',
       manager: 'gomod',
-      sourceUrl: 'https://github.com/corazawaf/coraza',
-      updateType: 'minor',
+      updateType: 'major',
     });
 
+    expect(result.groupName).toBe('corazawaf packages');
+    expect(result.schedule).toEqual(['at any time']);
     expect(result.minimumReleaseAge).toBeNull();
+    expect(result.prCreation).toBe('immediate');
+    expect(result.automerge).toBe(false);
   });
 
-  it('clears minimumReleaseAge for corazawaf github actions', async () => {
-    const result = await applyRules({
-      depName: 'corazawaf/some-action',
-      manager: 'github-actions',
-      sourceUrl: 'https://github.com/corazawaf/some-action',
-      updateType: 'minor',
-    });
-
-    expect(result.minimumReleaseAge).toBeNull();
-  });
-
-  it('leaves third-party packages subject to the global delay', async () => {
-    const result = await applyRules({
+  it('leaves third-party packages in the scheduled, delayed non-major group', async () => {
+    const result = await applyAll({
       depName: 'github.com/caddyserver/caddy/v2',
       manager: 'gomod',
       sourceUrl: 'https://github.com/caddyserver/caddy',
       updateType: 'minor',
     });
 
-    // Not overridden here, so the default.json global value applies.
+    expect(result.groupName).toBe('all non-major dependencies');
+    expect(result.schedule).toBeUndefined();
     expect(result.minimumReleaseAge).toBeUndefined();
+    expect(result.prCreation).toBeUndefined();
   });
 
   it('does not match a lookalike org that merely starts with corazawaf', async () => {
-    const result = await applyRules({
-      depName: 'github.com/corazawaf-evil/thing',
-      manager: 'gomod',
-      sourceUrl: 'https://github.com/corazawaf-evil/thing',
-      updateType: 'minor',
-    });
+    for (const depName of ['github.com/corazawaf-evil/thing', 'corazawaf-evil/thing']) {
+      const result = await applyAll({ depName, manager: 'gomod', updateType: 'minor' });
 
-    expect(result.minimumReleaseAge).toBeUndefined();
+      expect(result.groupName).toBe('all non-major dependencies');
+      expect(result.minimumReleaseAge).toBeUndefined();
+    }
   });
 
   it('keeps the global delay defined in default.json', () => {

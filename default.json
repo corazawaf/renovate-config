@@ -13,7 +13,8 @@
     "customManagers:githubActionsVersions",
     "github>corazawaf/renovate-config:labels",
     "github>corazawaf/renovate-config:security",
-    "github>corazawaf/renovate-config:package-rules"
+    "github>corazawaf/renovate-config:package-rules",
+    "github>corazawaf/renovate-config:first-party"
   ],
   "commitMessageSuffix": " in {{packageFile}}",
   "dependencyDashboardAutoclose": true,
