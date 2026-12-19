@@ -3,6 +3,7 @@
   "extends": [
     "config:best-practices",
     ":separateMultipleMajorReleases",
+    ":semanticCommits",
     ":semanticPrefixFixDepsChoreOthers",
     ":ignoreModulesAndTests",
     "group:monorepos",
