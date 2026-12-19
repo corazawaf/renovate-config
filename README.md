@@ -6,7 +6,7 @@ This repo contains the shared configuration for Renovate Bot used across Coraza 
 
 ### default.json
 
-The main entry point that extends Renovate built-in presets (best-practices, semantic versioning, monorepos, Docker/GitHub Actions managers) and imports the modular configs below (`first-party` last) via `github>corazawaf/renovate-config`. Adds a commit message suffix with the package file path and auto-closes the dependency dashboard.
+The main entry point that extends Renovate built-in presets (best-practices, semantic versioning, monorepos, Docker/GitHub Actions managers) and imports the modular configs below (`first-party` last) via `github>corazawaf/renovate-config`. Always uses semantic commit prefixes (`fix(deps):` for dependencies, `chore(deps):` for the rest) instead of letting Renovate detect them from the repository history, so release-please can read every update. Adds a commit message suffix with the package file path and auto-closes the dependency dashboard.
 
 ### package-rules.json
 
