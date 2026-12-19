@@ -1,0 +1,35 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "corazawaf's own packages are first-party releases, not external dependencies: update them as soon as they are published and merge them through renovate-approve. Extend this preset last so it overrides the schedule, grouping and stabilization settings of the other presets.",
+  "packageRules": [
+    {
+      "description": "Update corazawaf packages immediately, in their own group, ignoring the schedule and the minimumReleaseAge stabilization delay.",
+      "matchPackageNames": [
+        "github.com/corazawaf/**",
+        "corazawaf/**",
+        "ghcr.io/corazawaf/**"
+      ],
+      "groupName": "corazawaf packages",
+      "groupSlug": "corazawaf",
+      "schedule": [
+        "at any time"
+      ],
+      "minimumReleaseAge": null,
+      "prCreation": "immediate",
+      "automerge": true,
+      "automergeType": "pr"
+    },
+    {
+      "description": "Major updates of corazawaf packages change Go import paths, so they are still opened immediately but merged by a human.",
+      "matchPackageNames": [
+        "github.com/corazawaf/**",
+        "corazawaf/**",
+        "ghcr.io/corazawaf/**"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    }
+  ]
+}

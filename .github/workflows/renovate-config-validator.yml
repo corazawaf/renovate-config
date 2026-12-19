@@ -22,7 +22,7 @@ jobs:
         run: |
           set -x
           files=$(find . -type f -name "*.json" \
-            \( -name "default.json" -o -name "package-rules.json" -o -name "labels.json" -o -name "security.json" \) \
+            \( -name "default.json" -o -name "package-rules.json" -o -name "labels.json" -o -name "security.json" -o -name "first-party.json" \) \
             | sed 's|^\./||')
           if [ -z "$files" ]; then
             files_json='[]'
